@@ -40,7 +40,7 @@ const TABLE_HEAD = [{ id: "memberName", label: "Member Name", alignRight: false 
   { id: "borrowedDate", label: "Borrowed On", alignRight: false },
   { id: "dueDate", label: "Due On", alignRight: false },
   { id: "status", label: "Status", alignRight: false },
-  { id: "", label: "", alignRight: true }, { id: "", label: "", alignRight: false }];
+  { id: "overdue", label: "", alignRight: true }, { id: "actions", label: "", alignRight: false }];
 
 
 // ----------------------------------------------------------------------
@@ -129,7 +129,7 @@ const BorrowalPage = () => {
   }
 
   const deleteBorrowal = () => {
-    axios.delete(apiUrl(routes.BORROWAL, methods.PUT, selectedBorrowalId))
+    axios.delete(apiUrl(routes.BORROWAL, methods.DELETE, selectedBorrowalId))
       .then((response) => {
         toast.success("Borrowal deleted");
         handleCloseDialog();

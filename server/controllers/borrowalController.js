@@ -52,29 +52,72 @@ const getAllBorrowals = async (req, res) => {
 }
 
 const addBorrowal = async (req, res) => {
-    const newBorrowal = {
-        ...req.body,
-        memberId: mongoose.Types.ObjectId(req.body.memberId),
-        bookId: mongoose.Types.ObjectId(req.body.bookId)
-    }
+    try {
+        const { memberId, bookId, borrowedDate, dueDate, status } = req.body;
 
-    Borrowal.create(newBorrowal, (err, borrowal) => {
-        if (err) {
-            return res.status(400).json({success: false, err});
+        // Validate member ID
+        if (!mongoose.Types.ObjectId.isValid(memberId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid member ID"
+            });
         }
 
-        Book.findByIdAndUpdate(newBorrowal.bookId, {isAvailable: false}, (err, book) => {
-            if (err) {
-                return res.status(400).json({success: false, err});
-            }
-
-            return res.status(200).json({
-                success: true,
-                newBorrowal: borrowal
+        // Validate book ID
+        if (!mongoose.Types.ObjectId.isValid(bookId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid book ID"
             });
+        }
+
+        // Check whether the book exists
+        const book = await Book.findById(bookId);
+
+        if (!book) {
+            return res.status(404).json({
+                success: false,
+                message: "Book not found"
+            });
+        }
+
+        // Check book availability
+        if (!book.isAvailable) {
+            return res.status(400).json({
+                success: false,
+                message: "Book is already borrowed"
+            });
+        }
+
+        // Create borrowal
+        const newBorrowal = await Borrowal.create({
+            memberId,
+            bookId,
+            borrowedDate,
+            dueDate,
+            status
         });
-    })
-}
+
+        // Update book availability
+        await Book.findByIdAndUpdate(bookId, {
+            isAvailable: false
+        });
+
+        return res.status(201).json({
+            success: true,
+            newBorrowal
+        });
+
+    } catch (error) {
+        console.error("Add borrowal error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to add borrowal",
+            error: error.message
+        });
+    }
+};
 
 const updateBorrowal = async (req, res) => {
     const borrowalId = req.params.id
